@@ -7,6 +7,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { apiUrl } from '../config/api';
 
 export type AccessRole = 'developer' | 'tester';
 
@@ -56,7 +57,7 @@ export function AccessProvider({ children }: { children: ReactNode }) {
 
   const refreshStatus = useCallback(async () => {
     try {
-      const res = await fetch('/api/access/status', {
+      const res = await fetch(apiUrl('/api/access/status'), {
         method: 'GET',
         headers: {
           ...getAuthHeader(),
@@ -111,7 +112,7 @@ export function AccessProvider({ children }: { children: ReactNode }) {
 
   const unlock = useCallback(async (key: string): Promise<UnlockResult> => {
     try {
-      const res = await fetch('/api/access/unlock', {
+      const res = await fetch(apiUrl('/api/access/unlock'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         cache: 'no-store',
@@ -150,7 +151,7 @@ export function AccessProvider({ children }: { children: ReactNode }) {
   const setupKeys = useCallback(
     async (developerKey: string, testerKey: string): Promise<UnlockResult> => {
       try {
-        const res = await fetch('/api/access/setup', {
+        const res = await fetch(apiUrl('/api/access/setup'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           cache: 'no-store',
@@ -188,7 +189,7 @@ export function AccessProvider({ children }: { children: ReactNode }) {
     tokenRef.current = null;
     setSession(null);
     try {
-      await fetch('/api/access/logout', {
+      await fetch(apiUrl('/api/access/logout'), {
         method: 'POST',
         headers: authHeaders,
         cache: 'no-store',

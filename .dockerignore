@@ -1,3 +1,5 @@
+node_modules/
+dist/
 .aistudio/
 .git/
 dev-dist/

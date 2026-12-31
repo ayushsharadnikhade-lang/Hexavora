@@ -28,6 +28,7 @@ import {
   shapelessItemsToGrid,
 } from '../mc/mcItemIcons';
 import { MinecraftCraftingGrid } from './MinecraftCraftingGrid';
+import { apiUrl } from '../config/api';
 
 const NOTEBLOCK_RECIPE: { pattern: [string, string, string]; key: Record<string, string> } = {
   pattern: ['PPP', 'RNR', 'PPP'],
@@ -130,7 +131,7 @@ async function convertBlobToOgg(
     volume: opts.volume.toFixed(2),
     quality: '4',
   });
-  const res = await fetch(`/api/audio/convert-ogg?${params.toString()}`, {
+  const res = await fetch(apiUrl(`/api/audio/convert-ogg?${params.toString()}`), {
     method: 'POST',
     headers: { 'Content-Type': blob.type || 'application/octet-stream' },
     body: blob,

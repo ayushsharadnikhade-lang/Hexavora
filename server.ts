@@ -412,8 +412,49 @@ function formatSessionResponse(session: AccessSessionPayload | null) {
   };
 }
 
+function normalizeOrigin(raw: string): string | null {
+  const trimmed = raw.trim().replace(/\/+$/, '');
+  if (!trimmed) return null;
+  if (trimmed === 'capacitor://localhost') return trimmed;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+      return parsed.origin;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+function buildAllowedOrigins(): Set<string> {
+  const allowed = new Set<string>([
+    'https://localhost',
+    'capacitor://localhost',
+    'http://localhost',
+    'http://localhost:3000',
+    'http://127.0.0.1:3000',
+  ]);
+
+  const appUrlOrigin = process.env.APP_URL ? normalizeOrigin(process.env.APP_URL) : null;
+  if (appUrlOrigin) {
+    allowed.add(appUrlOrigin);
+  }
+
+  const extra = process.env.ALLOWED_ORIGINS || '';
+  for (const entry of extra.split(',')) {
+    const normalized = normalizeOrigin(entry);
+    if (normalized) {
+      allowed.add(normalized);
+    }
+  }
+
+  return allowed;
+}
+
 async function startServer() {
   const app = express();
+  const allowedOrigins = buildAllowedOrigins();
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
   app.use((_req, res, next) => {
@@ -421,6 +462,28 @@ async function startServer() {
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
     res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
     res.setHeader('Cache-Control', 'no-store');
+    next();
+  });
+  app.use('/api', (req, res, next) => {
+    const rawOrigin = typeof req.headers.origin === 'string' ? req.headers.origin : '';
+    const origin = rawOrigin ? normalizeOrigin(rawOrigin) : null;
+    if (rawOrigin) {
+      res.setHeader('Vary', 'Origin');
+    }
+    if (origin && allowedOrigins.has(origin)) {
+      res.setHeader('Access-Control-Allow-Origin', origin);
+      res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+      res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+      res.setHeader('Access-Control-Max-Age', '86400');
+    }
+    if (req.method === 'OPTIONS') {
+      if (rawOrigin && (!origin || !allowedOrigins.has(origin))) {
+        res.status(403).end();
+        return;
+      }
+      res.status(204).end();
+      return;
+    }
     next();
   });
   app.use(express.json({ limit: '256kb' }));

@@ -19,6 +19,7 @@ import {
   type SceneSummaryPayload,
 } from '../mc/aiTools';
 import { routeOfflineCommand } from '../mc/offlineRouter';
+import { apiUrl } from '../config/api';
 
 interface GroundedSource {
   url: string;
@@ -139,7 +140,7 @@ export function AiAssistantTab({
       .slice(-8)
       .map((m) => ({ role: m.role, text: m.text }));
 
-    const response = await fetch('/api/ai/chat', {
+    const response = await fetch(apiUrl('/api/ai/chat'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
