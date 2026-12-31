@@ -1,0 +1,6 @@
+{
+  "name": "Hexavora",
+  "description": "Import any image and convert it into a ready-to-import Minecraft Pocket Edition (.mcpack) structure pack with 3D preview.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

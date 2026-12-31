@@ -1,0 +1,382 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Trusted administrator account granted permission to create, edit, and delete admin-only editable layers.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the administrator."
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 48,
+          "description": "Short display label for this admin account."
+        },
+        "addedBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the admin who granted access."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when admin access was granted."
+        }
+      },
+      "required": ["uid", "label", "addedBy", "createdAt"]
+    },
+    "AdminLayer": {
+      "title": "AdminLayer",
+      "description": "Cloud-synced editable 3D scene layer managed exclusively by verified administrators.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 48,
+          "description": "Display name of the editable layer."
+        },
+        "prefabId": {
+          "type": "string",
+          "enum": [
+            "hex_base",
+            "watchtower",
+            "house",
+            "enchant_tower",
+            "forge",
+            "portal_shrine",
+            "storage_vault",
+            "wall_segment",
+            "arch_bridge",
+            "fountain",
+            "pine_tree"
+          ],
+          "description": "3D prefab structure identifier."
+        },
+        "materialTheme": {
+          "type": "string",
+          "enum": [
+            "default",
+            "stone",
+            "deepslate",
+            "sandstone",
+            "spruce",
+            "prismarine",
+            "nether"
+          ],
+          "description": "Material palette theme override."
+        },
+        "accentColor": {
+          "type": "string",
+          "maxLength": 7,
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "description": "Hex accent border color for the layer card."
+        },
+        "x": {
+          "type": "number",
+          "description": "World X coordinate in Minecraft blocks (-160 to 160)."
+        },
+        "y": {
+          "type": "number",
+          "description": "World Y coordinate in Minecraft blocks (0 to 120)."
+        },
+        "z": {
+          "type": "number",
+          "description": "World Z coordinate in Minecraft blocks (-160 to 160)."
+        },
+        "rotationY": {
+          "type": "number",
+          "enum": [0, 90, 180, 270],
+          "description": "Rotation angle around the vertical Y axis."
+        },
+        "scale": {
+          "type": "number",
+          "description": "Uniform scale multiplier (0.5 to 2.0)."
+        },
+        "flipX": {
+          "type": "boolean",
+          "description": "Whether the layer geometry is mirrored horizontally."
+        },
+        "locked": {
+          "type": "boolean",
+          "description": "Whether movement is locked by default."
+        },
+        "visible": {
+          "type": "boolean",
+          "description": "Whether non-admins can view and load this published layer."
+        },
+        "createdBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the admin who created this layer."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated."
+        }
+      },
+      "required": [
+        "name",
+        "prefabId",
+        "materialTheme",
+        "accentColor",
+        "x",
+        "y",
+        "z",
+        "rotationY",
+        "scale",
+        "flipX",
+        "locked",
+        "visible",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SiteDesignConfig": {
+      "title": "SiteDesignConfig",
+      "description": "Global live UI/UX configuration managed exclusively by verified administrators.",
+      "type": "object",
+      "properties": {
+        "useCustomColors": {
+          "type": "boolean",
+          "description": "Whether custom brand colors override the active device-grade theme."
+        },
+        "accentHex": {
+          "type": "string",
+          "maxLength": 7,
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "accentHoverHex": {
+          "type": "string",
+          "maxLength": 7,
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "accentInkHex": {
+          "type": "string",
+          "maxLength": 7,
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "bgHex": {
+          "type": "string",
+          "maxLength": 7,
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "surfaceHex": {
+          "type": "string",
+          "maxLength": 7,
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "borderHex": {
+          "type": "string",
+          "maxLength": 7,
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "textHex": {
+          "type": "string",
+          "maxLength": 7,
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "radiusPx": {
+          "type": "number",
+          "description": "Corner radius override in pixels (0 to 20)."
+        },
+        "fontScale": {
+          "type": "number",
+          "description": "Global UI font scale multiplier (0.85 to 1.2)."
+        },
+        "compactHeader": {
+          "type": "boolean",
+          "description": "Whether the top header uses compact vertical padding."
+        },
+        "defaultTier": {
+          "type": "string",
+          "enum": ["auto", "blueprint", "command", "workshop", "glass"],
+          "description": "Default device-grade UI theme for new visitors."
+        },
+        "lockTierForUsers": {
+          "type": "boolean",
+          "description": "When true, non-admin visitors always use defaultTier."
+        },
+        "visibleTabs": {
+          "type": "array",
+          "description": "Visible primary navigation tabs (1 to 5 items).",
+          "items": {
+            "type": "string",
+            "enum": ["studio", "merger", "hexbase", "palette", "guide"]
+          }
+        },
+        "brandSubtitle": {
+          "type": "string",
+          "maxLength": 32,
+          "description": "Optional short subtitle shown next to the Hexavora logo."
+        },
+        "showGetAppButton": {
+          "type": "boolean",
+          "description": "Whether the install/get app button is shown in the header."
+        },
+        "showChangeUiButton": {
+          "type": "boolean",
+          "description": "Whether regular users see the floating Change UI button."
+        },
+        "announcementEnabled": {
+          "type": "boolean",
+          "description": "Whether the top announcement bar is visible."
+        },
+        "announcementText": {
+          "type": "string",
+          "maxLength": 140,
+          "description": "Plain-text message shown in the announcement bar."
+        },
+        "announcementTone": {
+          "type": "string",
+          "enum": ["amber", "emerald", "sky", "rose"],
+          "description": "Color tone of the announcement bar."
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the admin who last published the design."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last publish."
+        }
+      },
+      "required": [
+        "useCustomColors",
+        "accentHex",
+        "accentHoverHex",
+        "accentInkHex",
+        "bgHex",
+        "surfaceHex",
+        "borderHex",
+        "textHex",
+        "radiusPx",
+        "fontScale",
+        "compactHeader",
+        "defaultTier",
+        "lockTierForUsers",
+        "visibleTabs",
+        "brandSubtitle",
+        "showGetAppButton",
+        "showChangeUiButton",
+        "announcementEnabled",
+        "announcementText",
+        "announcementTone",
+        "updatedBy",
+        "updatedAt"
+      ]
+    },
+    "UiDesignLayer": {
+      "title": "UiDesignLayer",
+      "description": "Admin-editable plain-text UI/UX overlay or banner layer rendered across the app.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "body": {
+          "type": "string",
+          "maxLength": 180
+        },
+        "slot": {
+          "type": "string",
+          "enum": ["top_banner", "studio_notice", "floating_badge", "bottom_ribbon"]
+        },
+        "ctaLabel": {
+          "type": "string",
+          "maxLength": 28
+        },
+        "ctaTab": {
+          "type": "string",
+          "enum": ["none", "studio", "merger", "hexbase", "palette", "guide"]
+        },
+        "bgHex": {
+          "type": "string",
+          "maxLength": 7,
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "textHex": {
+          "type": "string",
+          "maxLength": 7,
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "borderHex": {
+          "type": "string",
+          "maxLength": 7,
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "order": {
+          "type": "number",
+          "description": "Sort order (0 to 50)."
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "createdBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "title",
+        "body",
+        "slot",
+        "ctaLabel",
+        "ctaTab",
+        "bgHex",
+        "textHex",
+        "borderHex",
+        "order",
+        "enabled",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Verified admin accounts allowed to manage app design and protected layers."
+    },
+    "/adminLayers/{layerId}": {
+      "schema": { "$ref": "#/entities/AdminLayer" },
+      "description": "Editable 3D layers managed exclusively by admins. Published layers (visible=true) may be previewed by users."
+    },
+    "/siteConfig/{configId}": {
+      "schema": { "$ref": "#/entities/SiteDesignConfig" },
+      "description": "Singleton app UI/UX design configuration (doc ID 'design'), publicly readable and admin-writable."
+    },
+    "/uiDesignLayers/{layerId}": {
+      "schema": { "$ref": "#/entities/UiDesignLayer" },
+      "description": "Editable UI/UX overlay layers managed exclusively by admins. Enabled layers are publicly readable."
+    }
+  }
+}

@@ -1,0 +1,384 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ------------------------------------------------------------------
+    // Reusable Hardened Helpers
+    // ------------------------------------------------------------------
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isPrimaryAdmin() {
+      return isVerifiedUser() &&
+        request.auth.token.email == 'ayushsharadnikhade@gmail.com';
+    }
+
+    function isAdmin() {
+      return isPrimaryAdmin() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidAdminDoc(data) {
+      return data.keys().hasAll(['uid', 'label', 'addedBy', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'label', 'addedBy', 'createdAt']) &&
+        isValidId(data.uid) &&
+        data.label is string && data.label.size() >= 1 && data.label.size() <= 48 &&
+        isValidId(data.addedBy) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidPrefabId(val) {
+      return val is string && val in [
+        'hex_base',
+        'watchtower',
+        'house',
+        'enchant_tower',
+        'forge',
+        'portal_shrine',
+        'storage_vault',
+        'wall_segment',
+        'arch_bridge',
+        'fountain',
+        'pine_tree'
+      ];
+    }
+
+    function isValidMaterialTheme(val) {
+      return val is string && val in [
+        'default',
+        'stone',
+        'deepslate',
+        'sandstone',
+        'spruce',
+        'prismarine',
+        'nether'
+      ];
+    }
+
+    function isValidAdminLayer(data) {
+      return data.keys().hasAll([
+          'name',
+          'prefabId',
+          'materialTheme',
+          'accentColor',
+          'x',
+          'y',
+          'z',
+          'rotationY',
+          'scale',
+          'flipX',
+          'locked',
+          'visible',
+          'createdBy',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'name',
+          'prefabId',
+          'materialTheme',
+          'accentColor',
+          'x',
+          'y',
+          'z',
+          'rotationY',
+          'scale',
+          'flipX',
+          'locked',
+          'visible',
+          'createdBy',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 48 &&
+        isValidPrefabId(data.prefabId) &&
+        isValidMaterialTheme(data.materialTheme) &&
+        data.accentColor is string && data.accentColor.size() == 7 &&
+        data.accentColor.matches('^#[0-9a-fA-F]{6}$') &&
+        data.x is number && data.x >= -160 && data.x <= 160 &&
+        data.y is number && data.y >= 0 && data.y <= 120 &&
+        data.z is number && data.z >= -160 && data.z <= 160 &&
+        data.rotationY is number && data.rotationY in [0, 90, 180, 270] &&
+        data.scale is number && data.scale >= 0.5 && data.scale <= 2.0 &&
+        data.flipX is bool &&
+        data.locked is bool &&
+        data.visible is bool &&
+        isValidId(data.createdBy) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isHexColor(val) {
+      return val is string && val.size() == 7 && val.matches('^#[0-9a-fA-F]{6}$');
+    }
+
+    function isValidSiteDesign(data) {
+      return data.keys().hasAll([
+          'useCustomColors',
+          'accentHex',
+          'accentHoverHex',
+          'accentInkHex',
+          'bgHex',
+          'surfaceHex',
+          'borderHex',
+          'textHex',
+          'radiusPx',
+          'fontScale',
+          'compactHeader',
+          'defaultTier',
+          'lockTierForUsers',
+          'visibleTabs',
+          'brandSubtitle',
+          'showGetAppButton',
+          'showChangeUiButton',
+          'announcementEnabled',
+          'announcementText',
+          'announcementTone',
+          'updatedBy',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'useCustomColors',
+          'accentHex',
+          'accentHoverHex',
+          'accentInkHex',
+          'bgHex',
+          'surfaceHex',
+          'borderHex',
+          'textHex',
+          'radiusPx',
+          'fontScale',
+          'compactHeader',
+          'defaultTier',
+          'lockTierForUsers',
+          'visibleTabs',
+          'brandSubtitle',
+          'showGetAppButton',
+          'showChangeUiButton',
+          'announcementEnabled',
+          'announcementText',
+          'announcementTone',
+          'updatedBy',
+          'updatedAt'
+        ]) &&
+        data.useCustomColors is bool &&
+        isHexColor(data.accentHex) &&
+        isHexColor(data.accentHoverHex) &&
+        isHexColor(data.accentInkHex) &&
+        isHexColor(data.bgHex) &&
+        isHexColor(data.surfaceHex) &&
+        isHexColor(data.borderHex) &&
+        isHexColor(data.textHex) &&
+        data.radiusPx is number && data.radiusPx >= 0 && data.radiusPx <= 20 &&
+        data.fontScale is number && data.fontScale >= 0.85 && data.fontScale <= 1.2 &&
+        data.compactHeader is bool &&
+        data.defaultTier is string && data.defaultTier in ['auto', 'blueprint', 'command', 'workshop', 'glass'] &&
+        data.lockTierForUsers is bool &&
+        data.visibleTabs is list &&
+        data.visibleTabs.size() >= 1 &&
+        data.visibleTabs.size() <= 5 &&
+        data.visibleTabs.hasOnly(['studio', 'merger', 'hexbase', 'palette', 'guide']) &&
+        data.brandSubtitle is string && data.brandSubtitle.size() <= 32 &&
+        data.showGetAppButton is bool &&
+        data.showChangeUiButton is bool &&
+        data.announcementEnabled is bool &&
+        data.announcementText is string && data.announcementText.size() <= 140 &&
+        data.announcementTone is string && data.announcementTone in ['amber', 'emerald', 'sky', 'rose'] &&
+        isValidId(data.updatedBy) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidUiDesignLayer(data) {
+      return data.keys().hasAll([
+          'title',
+          'body',
+          'slot',
+          'ctaLabel',
+          'ctaTab',
+          'bgHex',
+          'textHex',
+          'borderHex',
+          'order',
+          'enabled',
+          'createdBy',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'title',
+          'body',
+          'slot',
+          'ctaLabel',
+          'ctaTab',
+          'bgHex',
+          'textHex',
+          'borderHex',
+          'order',
+          'enabled',
+          'createdBy',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 64 &&
+        data.body is string && data.body.size() <= 180 &&
+        data.slot is string && data.slot in ['top_banner', 'studio_notice', 'floating_badge', 'bottom_ribbon'] &&
+        data.ctaLabel is string && data.ctaLabel.size() <= 28 &&
+        data.ctaTab is string && data.ctaTab in ['none', 'studio', 'merger', 'hexbase', 'palette', 'guide'] &&
+        isHexColor(data.bgHex) &&
+        isHexColor(data.textHex) &&
+        isHexColor(data.borderHex) &&
+        data.order is number && data.order >= 0 && data.order <= 50 &&
+        data.enabled is bool &&
+        isValidId(data.createdBy) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // ------------------------------------------------------------------
+    // /admins/{userId} — Admin roster (no email/PII stored)
+    // ------------------------------------------------------------------
+    match /admins/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (
+        request.auth.uid == userId || isAdmin()
+      );
+      allow list: if isAdmin();
+      allow create: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isValidAdminDoc(incoming()) &&
+        incoming().uid == userId &&
+        incoming().addedBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        isAdmin();
+      allow update: if false;
+      allow delete: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isAdmin();
+    }
+
+    // ------------------------------------------------------------------
+    // /adminLayers/{layerId} — Admin-only editable 3D scene layers
+    // Non-admins may preview/load published layers (visible == true),
+    // never create, modify, reorder, unlock, or delete them.
+    // ------------------------------------------------------------------
+    match /adminLayers/{layerId} {
+      allow get: if isValidId(layerId) && (
+        existing().visible == true || isAdmin()
+      );
+      allow list: if resource.data.visible == true || isAdmin();
+      allow create: if isVerifiedUser() &&
+        isValidId(layerId) &&
+        isValidAdminLayer(incoming()) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+      allow update: if isVerifiedUser() &&
+        isValidId(layerId) &&
+        isValidAdminLayer(incoming()) &&
+        isAdmin() &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name',
+          'prefabId',
+          'materialTheme',
+          'accentColor',
+          'x',
+          'y',
+          'z',
+          'rotationY',
+          'scale',
+          'flipX',
+          'locked',
+          'visible',
+          'updatedAt'
+        ]);
+      allow delete: if isVerifiedUser() &&
+        isValidId(layerId) &&
+        isAdmin();
+    }
+
+    // ------------------------------------------------------------------
+    // /siteConfig/{configId} — Live app UI/UX design singleton ('design')
+    // Publicly readable so every visitor gets the published theme/layout.
+    // Strictly writable only by verified admins.
+    // ------------------------------------------------------------------
+    match /siteConfig/{configId} {
+      allow get: if configId == 'design';
+      allow list: if false;
+      allow create, update: if isVerifiedUser() &&
+        configId == 'design' &&
+        isValidSiteDesign(incoming()) &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+      allow delete: if false;
+    }
+
+    // ------------------------------------------------------------------
+    // /uiDesignLayers/{layerId} — Admin-editable UI/UX overlay layers
+    // Enabled layers are publicly readable; only admins can manage them.
+    // ------------------------------------------------------------------
+    match /uiDesignLayers/{layerId} {
+      allow get: if isValidId(layerId) && (
+        existing().enabled == true || isAdmin()
+      );
+      allow list: if resource.data.enabled == true || isAdmin();
+      allow create: if isVerifiedUser() &&
+        isValidId(layerId) &&
+        isValidUiDesignLayer(incoming()) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+      allow update: if isVerifiedUser() &&
+        isValidId(layerId) &&
+        isValidUiDesignLayer(incoming()) &&
+        isAdmin() &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title',
+          'body',
+          'slot',
+          'ctaLabel',
+          'ctaTab',
+          'bgHex',
+          'textHex',
+          'borderHex',
+          'order',
+          'enabled',
+          'updatedAt'
+        ]);
+      allow delete: if isVerifiedUser() &&
+        isValidId(layerId) &&
+        isAdmin();
+    }
+  }
+}
